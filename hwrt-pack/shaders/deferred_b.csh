@@ -1,0 +1,10 @@
+#version 460 core
+#extension GL_GOOGLE_include_directive : enable
+
+#define HWRT_ATROUS_PASS      2
+#define HWRT_ATROUS_TARGET    3
+#define HWRT_ATROUS_DIR       0
+#define HWRT_ATROUS_STEP      4
+#define HWRT_ATROUS_MIN_LEVEL 3
+
+#include "lib/hwrt/passes/deferred_atrous.glsl"

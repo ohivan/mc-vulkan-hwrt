@@ -1,0 +1,503 @@
+# =============================================================================
+# MC Vulkan HWRT (Option C) — Common Declarative Anchor Recipe
+# Applies to BOTH Base Complementary r5.10.1 (Reimagined & Unbound) AND
+# Complementary r5.10.1 + Euphoria Patches 1.11.7.
+#
+# Licensing: Contains ONLY 1-3 line anchor tokens + 100% original HWRT glue.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# 1. shaders/shaders.properties
+# -----------------------------------------------------------------------------
+FILE shaders/shaders.properties
+
+REPLACE_ONCE
+<<<ANCHOR
+[LIGHTING_SETTINGS] [ATMOSPHERE_SETTINGS] [MATERIAL_SETTINGS] [OTHER_SETTINGS]
+ANCHOR>>>
+<<<CONTENT
+[LIGHTING_SETTINGS] [HWRT_SETTINGS] [ATMOSPHERE_SETTINGS] [MATERIAL_SETTINGS] [OTHER_SETTINGS]
+CONTENT>>>
+
+REPLACE_ONCE
+<<<ANCHOR
+screen.LIGHTING_SETTINGS=<empty> <empty> [LIGHT_COLOR_SETTINGS]
+ANCHOR>>>
+<<<CONTENT
+screen.LIGHTING_SETTINGS=<empty> <empty> [HWRT_SETTINGS] [LIGHT_COLOR_SETTINGS]
+CONTENT>>>
+
+INSERT_AFTER_ONCE
+<<<ANCHOR
+# Special Define Handling
+ANCHOR>>>
+<<<CONTENT
+    # Disable conflicting voxel/screenspace lighting systems when Vulkanite HWRT is active
+    #if defined VULKANITE && HWRT_LIGHTING == 1
+        #undef COLORED_LIGHTING
+        #define COLORED_LIGHTING 0
+        #undef WORLD_SPACE_REFLECTIONS
+        #define WORLD_SPACE_REFLECTIONS -1
+        #undef MCBL_MAIN_DEFINE
+        #define MCBL_MAIN_DEFINE 0
+        #undef PHOTONICS_LIGHTING_MODE
+        #define PHOTONICS_LIGHTING_MODE 0
+    #endif
+CONTENT>>>
+
+APPEND
+<<<CONTENT
+
+# Native-Vulkan Hardware Ray Tracing (Option C)
+    screen.HWRT_SETTINGS = <empty> <empty> HWRT_LIGHTING HWRT_HALF_RES HWRT_ENTITY_RT HWRT_GI_ENABLE HWRT_GI_INTENSITY HWRT_BLOCKLIGHT_INTENSITY HWRT_HANDHELD_LIGHT HWRT_HANDHELD_INTENSITY HWRT_REFLECTIONS HWRT_SUN_SHADOWS HWRT_RESTIR_CANDIDATES HWRT_RESTIR_SPATIAL_SAMPLES HWRT_RESTIR_SPATIAL_RADIUS HWRT_DENOISER_PASSES HWRT_VANILLA_FALLBACK HWRT_MAX_DISTANCE HWRT_TAA_JITTER
+
+    #if defined VULKANITE && HWRT_LIGHTING == 1
+        iris.features.required = SSBO CUSTOM_IMAGES
+        separateAo = true
+
+        rt.stage = post_gbuffers
+        rt.gbuffer = true
+        rt.lightBvh = true
+        rt.vanillaLights = true
+        #if HWRT_ENTITY_RT == 1
+            rt.entities = true
+        #else
+            rt.entities = false
+        #endif
+        rt.groups = 0 1
+        rt.storageImages = hwrt_direct_img hwrt_gi_img hwrt_refl_img hwrt_aux_img
+
+        #if HWRT_HALF_RES == 1
+            rt.0.dispatch = 0.5 0.5 1
+            rt.1.dispatch = 0.5 0.5 1
+
+            image.hwrt_direct_img = hwrt_direct_sampler rgba rgba16f half_float false true 0.5 0.5
+            image.hwrt_gi_img = hwrt_gi_sampler rgba rgba16f half_float false true 0.5 0.5
+            image.hwrt_refl_img = hwrt_refl_sampler rgba rgba16f half_float false true 0.5 0.5
+            image.hwrt_aux_img = hwrt_aux_sampler rgba rgba16f half_float false true 0.5 0.5
+            image.hwrt_aux2_img = none rgba rgba16f half_float false true 0.5 0.5
+
+            bufferObject.4 = 32 true 0.5 0.5
+            bufferObject.5 = 32 true 0.5 0.5
+            bufferObject.6 = 64 true 0.5 0.5
+            bufferObject.7 = 16 true 0.5 0.5
+        #else
+            rt.0.dispatch = 1.0 1.0 1
+            rt.1.dispatch = 1.0 1.0 1
+
+            image.hwrt_direct_img = hwrt_direct_sampler rgba rgba16f half_float false true 1.0 1.0
+            image.hwrt_gi_img = hwrt_gi_sampler rgba rgba16f half_float false true 1.0 1.0
+            image.hwrt_refl_img = hwrt_refl_sampler rgba rgba16f half_float false true 1.0 1.0
+            image.hwrt_aux_img = hwrt_aux_sampler rgba rgba16f half_float false true 1.0 1.0
+            image.hwrt_aux2_img = none rgba rgba16f half_float false true 1.0 1.0
+
+            bufferObject.4 = 32 true 1.0 1.0
+            bufferObject.5 = 32 true 1.0 1.0
+            bufferObject.6 = 64 true 1.0 1.0
+            bufferObject.7 = 16 true 1.0 1.0
+        #endif
+
+        # Disable unused denoiser passes to avoid zero-work dispatches (never disable deferred1 so deferred1.fsh stays active)
+        #if HWRT_DENOISER_PASSES == 0
+            program.deferred.enabled=false
+            program.deferred_a.enabled=false
+            program.deferred1_a.enabled=false
+            program.deferred1_b.enabled=false
+            program.world0/deferred.enabled=false
+            program.world0/deferred_a.enabled=false
+            program.world0/deferred1_a.enabled=false
+            program.world0/deferred1_b.enabled=false
+            program.world-1/deferred.enabled=false
+            program.world-1/deferred_a.enabled=false
+            program.world-1/deferred1_a.enabled=false
+            program.world-1/deferred1_b.enabled=false
+            program.world1/deferred.enabled=false
+            program.world1/deferred_a.enabled=false
+            program.world1/deferred1_a.enabled=false
+            program.world1/deferred1_b.enabled=false
+        #endif
+        #if HWRT_DENOISER_PASSES < 3
+            program.deferred_b.enabled=false
+            program.deferred_c.enabled=false
+            program.world0/deferred_b.enabled=false
+            program.world0/deferred_c.enabled=false
+            program.world-1/deferred_b.enabled=false
+            program.world-1/deferred_c.enabled=false
+            program.world1/deferred_b.enabled=false
+            program.world1/deferred_c.enabled=false
+        #endif
+        #if HWRT_REFLECTIONS == 0
+            program.deferred1_a.enabled=false
+            program.deferred1_b.enabled=false
+            program.world0/deferred1_a.enabled=false
+            program.world0/deferred1_b.enabled=false
+            program.world-1/deferred1_a.enabled=false
+            program.world-1/deferred1_b.enabled=false
+            program.world1/deferred1_a.enabled=false
+            program.world1/deferred1_b.enabled=false
+        #endif
+
+        blend.gbuffers_terrain.colortex4=off
+        blend.gbuffers_terrain.colortex10=off
+        blend.gbuffers_terrain.colortex20=off
+        blend.gbuffers_entities.colortex4=off
+        blend.gbuffers_entities.colortex10=off
+        blend.gbuffers_entities.colortex20=off
+        blend.gbuffers_entities_glowing.colortex4=off
+        blend.gbuffers_entities_glowing.colortex10=off
+        blend.gbuffers_entities_glowing.colortex20=off
+        blend.gbuffers_block.colortex4=off
+        blend.gbuffers_block.colortex10=off
+        blend.gbuffers_block.colortex20=off
+        blend.gbuffers_hand.colortex4=off
+        blend.gbuffers_hand.colortex10=off
+        blend.gbuffers_hand.colortex20=off
+    #else
+        program.ray0.enabled=false
+        program.ray1.enabled=false
+        program.deferred.enabled=false
+        program.deferred_a.enabled=false
+        program.deferred1_a.enabled=false
+        program.deferred1_b.enabled=false
+        program.world0/ray0.enabled=false
+        program.world0/ray1.enabled=false
+        program.world0/deferred.enabled=false
+        program.world0/deferred_a.enabled=false
+        program.world0/deferred1_a.enabled=false
+        program.world0/deferred1_b.enabled=false
+        program.world-1/ray0.enabled=false
+        program.world-1/ray1.enabled=false
+        program.world-1/deferred.enabled=false
+        program.world-1/deferred_a.enabled=false
+        program.world-1/deferred1_a.enabled=false
+        program.world-1/deferred1_b.enabled=false
+        program.world1/ray0.enabled=false
+        program.world1/ray1.enabled=false
+        program.world1/deferred.enabled=false
+        program.world1/deferred_a.enabled=false
+        program.world1/deferred1_a.enabled=false
+        program.world1/deferred1_b.enabled=false
+    #endif
+CONTENT>>>
+
+# -----------------------------------------------------------------------------
+# 2. shaders/lib/common.glsl
+# -----------------------------------------------------------------------------
+FILE shaders/lib/common.glsl
+
+INSERT_AFTER_ONCE
+<<<ANCHOR
+//Extensions//
+ANCHOR>>>
+<<<CONTENT
+    #include "/lib/hwrt/hwrt_settings.glsl"
+    #if defined DH_TERRAIN || defined DH_WATER || defined VOXY_PATCH
+        #undef HWRT_ACTIVE
+        #define HWRT_ACTIVE 0
+    #endif
+    #if HWRT_ACTIVE == 1
+        #undef COLORED_LIGHTING_INTERNAL
+        #define COLORED_LIGHTING_INTERNAL 0
+        #undef WORLD_SPACE_REFLECTIONS_INTERNAL
+        #define WORLD_SPACE_REFLECTIONS_INTERNAL -1
+        #undef COLORED_LIGHT_FOG
+        #undef COLORED_DYNAMIC_LIGHTING
+        #undef PORTAL_EDGE_EFFECT
+        #undef CONNECTED_GLASS_EFFECT
+        #undef PUDDLE_VOXELIZATION
+        #undef SS_BLOCKLIGHT
+        #undef PHOTONICS_LIGHTING
+        #undef ACT_GROUND_LEAVES_FIX
+        #undef SKY_HEIGHT_INTERNAL
+        #undef BLOCKLIGHT_SSS_INTERNAL
+    #endif
+CONTENT>>>
+
+# -----------------------------------------------------------------------------
+# 3. shaders/lib/uniforms.glsl
+# -----------------------------------------------------------------------------
+FILE shaders/lib/uniforms.glsl
+
+INSERT_AFTER_ONCE
+<<<ANCHOR
+uniform sampler2D specular;
+uniform sampler2D tex;
+ANCHOR>>>
+<<<CONTENT
+
+#if HWRT_ACTIVE == 1
+    #if !defined SS_BLOCKLIGHT && !defined PHOTONICS_LIGHTING
+        uniform sampler2D colortex10;
+    #endif
+    #ifndef PHOTONICS_LIGHTING
+        uniform sampler2D colortex20;
+    #endif
+    #if !(defined FRAGMENT_SHADER && (defined DEFERRED1 || (defined COMPOSITE && HWRT_REFLECTIONS == 1)))
+        uniform sampler2D hwrt_direct_sampler;
+        uniform sampler2D hwrt_gi_sampler;
+        uniform sampler2D hwrt_refl_sampler;
+    #endif
+#endif
+CONTENT>>>
+
+# -----------------------------------------------------------------------------
+# 4. shaders/lib/lighting/mainLighting.glsl (shared handheld & GI ambient hooks)
+# -----------------------------------------------------------------------------
+FILE shaders/lib/lighting/mainLighting.glsl
+
+INSERT_BEFORE_ONCE
+<<<ANCHOR
+        blockLighting = sqrt(pow2(blockLighting) + heldLighting);
+ANCHOR>>>
+<<<CONTENT
+        #if HWRT_ACTIVE == 1 && HWRT_HANDHELD_LIGHT == 1 && !defined GBUFFERS_WATER && !defined GBUFFERS_HAND && !defined GBUFFERS_TEXTURED && !defined GBUFFERS_ENTITIES_TRANSLUCENT && !defined GBUFFERS_BLOCK_TRANSLUCENT && !defined GBUFFERS_HAND_TRANSLUCENT
+            if (emission <= 0.01) {
+                heldLighting *= pow2(mix(1.0, float(HWRT_VANILLA_FALLBACK) * 0.01, hwrtCoverage));
+            }
+        #endif
+CONTENT>>>
+
+INSERT_AFTER_ONCE
+<<<ANCHOR
+    #ifdef GBUFFERS_HAND
+        ambientMult *= 1.3; // To improve held map visibility
+    #endif
+ANCHOR>>>
+<<<CONTENT
+
+    #if HWRT_ACTIVE == 1 && HWRT_GI_ENABLE == 1 && !defined GBUFFERS_WATER && !defined GBUFFERS_HAND && !defined GBUFFERS_TEXTURED && !defined GBUFFERS_ENTITIES_TRANSLUCENT && !defined GBUFFERS_BLOCK_TRANSLUCENT && !defined GBUFFERS_HAND_TRANSLUCENT
+        ambientMult *= 1.0 - clamp(0.28 * float(HWRT_GI_INTENSITY), 0.0, 0.45) * hwrtCoverage;
+    #endif
+CONTENT>>>
+
+# -----------------------------------------------------------------------------
+# 5. G-Buffer Albedo Capture (common across Base & EP)
+# -----------------------------------------------------------------------------
+FILE shaders/program/gbuffers_terrain.glsl
+
+INSERT_BEFORE_ONCE
+<<<ANCHOR
+    DoLighting(color, shadowMult, playerPos, viewPos, lViewPos, geoNormal, normalM, dither,
+ANCHOR>>>
+<<<CONTENT
+    #if HWRT_ACTIVE == 1
+        vec3 hwrtOldAlbedo = color.rgb;
+    #endif
+CONTENT>>>
+
+FILE shaders/program/gbuffers_entities.glsl
+
+INSERT_BEFORE_ONCE
+<<<ANCHOR
+    float alphaCheck = color.a;
+ANCHOR>>>
+<<<CONTENT
+    #if HWRT_ACTIVE == 1 && !defined GBUFFERS_ENTITIES_TRANSLUCENT
+        vec3 hwrtOldAlbedo = color.rgb;
+    #endif
+CONTENT>>>
+
+INSERT_BEFORE_ONCE
+<<<ANCHOR
+        DoLighting(color, shadowMult, playerPos, viewPos, lViewPos, geoNormal, normalM, 0.5,
+ANCHOR>>>
+<<<CONTENT
+        #if HWRT_ACTIVE == 1 && !defined GBUFFERS_ENTITIES_TRANSLUCENT
+            hwrtOldAlbedo = color.rgb;
+        #endif
+CONTENT>>>
+
+FILE shaders/program/gbuffers_block.glsl
+
+INSERT_BEFORE_ONCE
+<<<ANCHOR
+    DoLighting(color, shadowMult, playerPos, viewPos, lViewPos, geoNormal, normalM, 0.5,
+ANCHOR>>>
+<<<CONTENT
+    #if HWRT_ACTIVE == 1 && !defined GBUFFERS_BLOCK_TRANSLUCENT
+        vec3 hwrtOldAlbedo = color.rgb;
+    #endif
+CONTENT>>>
+
+FILE shaders/program/gbuffers_hand.glsl
+
+INSERT_BEFORE_ONCE
+<<<ANCHOR
+    float alphaCheck = color.a;
+ANCHOR>>>
+<<<CONTENT
+    #if HWRT_ACTIVE == 1 && !defined GBUFFERS_HAND_TRANSLUCENT
+        vec3 hwrtOldAlbedo = vec3(0.0);
+    #endif
+CONTENT>>>
+
+INSERT_BEFORE_ONCE
+<<<ANCHOR
+        DoLighting(color, shadowMult, playerPos, viewPos, 0.0, geoNormal, normalM, 0.5,
+ANCHOR>>>
+<<<CONTENT
+        #if HWRT_ACTIVE == 1 && !defined GBUFFERS_HAND_TRANSLUCENT
+            hwrtOldAlbedo = color.rgb;
+        #endif
+CONTENT>>>
+
+# -----------------------------------------------------------------------------
+# 6. shaders/program/deferred1.glsl (HWRT deferred lighting application)
+# -----------------------------------------------------------------------------
+FILE shaders/program/deferred1.glsl
+
+INSERT_AFTER_ONCE
+<<<ANCHOR
+#include "/lib/colors/skyColors.glsl"
+#include "/lib/colors/lightAndAmbientColors.glsl"
+ANCHOR>>>
+<<<CONTENT
+
+#if HWRT_ACTIVE == 1
+    #include "/lib/hwrt/hwrt_deferred_apply.glsl"
+#endif
+CONTENT>>>
+
+INSERT_AFTER_ONCE
+<<<ANCHOR
+    vec3 nViewPos = normalize(viewPos.xyz);
+    vec3 playerPos = ViewToPlayer(viewPos.xyz);
+ANCHOR>>>
+<<<CONTENT
+
+    #if HWRT_ACTIVE == 1
+        float hwrtLightMask = 0.0;
+        if (z0 < 1.0) {
+            ApplyHwrtDeferredLighting(color.rgb, texelFetch(colortex10, texelCoord, 0).rgb, playerPos, z0, texelCoord, hwrtLightMask);
+        }
+    #endif
+CONTENT>>>
+
+# -----------------------------------------------------------------------------
+# 7. shaders/program/composite.glsl (HWRT reflection integration)
+# -----------------------------------------------------------------------------
+FILE shaders/program/composite.glsl
+
+INSERT_AFTER_ONCE
+<<<ANCHOR
+#include "/lib/materials/materialMethods/reflections.glsl"
+ANCHOR>>>
+<<<CONTENT
+
+#if HWRT_ACTIVE == 1 && HWRT_REFLECTIONS == 1
+    #include "/lib/hwrt/hwrt_composite_refl.glsl"
+#endif
+CONTENT>>>
+
+INSERT_BEFORE_ONCE
+<<<ANCHOR
+            reflection.rgb *= reflectColor;
+            reflectOutput = reflection;
+ANCHOR>>>
+<<<CONTENT
+            #if HWRT_ACTIVE == 1 && HWRT_REFLECTIONS == 1
+                bool hwrtReflApplied = ApplyHwrtReflections(reflection, smoothnessD, z1, texelCoord);
+            #endif
+CONTENT>>>
+
+REPLACE_ONCE
+<<<ANCHOR
+            #ifdef PBR_REFLECTIONS
+                if (opaqueSurface) {
+ANCHOR>>>
+<<<CONTENT
+            #ifdef PBR_REFLECTIONS
+                #if HWRT_ACTIVE == 1 && HWRT_REFLECTIONS == 1
+                    if (opaqueSurface && hwrtReflApplied) {
+                        reflectOutput.a = GetLinearDepth(z1);
+                    } else if (opaqueSurface) {
+                #else
+                    if (opaqueSurface) {
+                #endif
+CONTENT>>>
+
+# -----------------------------------------------------------------------------
+# 8. shaders/lang/en_US.lang (English UI names and tooltips)
+# -----------------------------------------------------------------------------
+FILE shaders/lang/en_US.lang
+
+APPEND
+<<<CONTENT
+
+# Native-Vulkan Hardware Ray Tracing (Option C)
+screen.HWRT_SETTINGS=§bVulkan HWRT Lighting§r
+screen.HWRT_SETTINGS.comment=Native-Vulkan hardware ray-traced colored blocklight, handheld light, 1-bounce colored GI, reflections, and sun shadows via Vulkanite. Requires Iris + Vulkanite on a ray-tracing capable Vulkan GPU.
+
+option.HWRT_LIGHTING=§bHardware Ray Traced Lighting§r
+option.HWRT_LIGHTING.comment=Master toggle for native-Vulkan hardware ray-traced lighting. Automatically replaces Advanced Color Tracing (ACT) and Screenspace Colored Lighting (SSCL) when running under Vulkanite.
+value.HWRT_LIGHTING.0=OFF
+value.HWRT_LIGHTING.1=§aON
+
+option.HWRT_HALF_RES=§eRT Resolution Scale§r
+option.HWRT_HALF_RES.comment=Controls the internal resolution of HWRT ray tracing and spatial denoising. Half-Res (Fast) runs 4x fewer rays with edge-aware bilateral upsampling in deferred1; Full-Res (Ultra) traces at native resolution for maximum sharpness.
+value.HWRT_HALF_RES.0=§cFull-Res (Ultra)
+value.HWRT_HALF_RES.1=§aHalf-Res (Fast)
+
+option.HWRT_ENTITY_RT=§eEntity RT Shadows§r
+option.HWRT_ENTITY_RT.comment=Includes dynamic entities in the Vulkanite ray-tracing TLAS so mobs, players, and block entities cast real-time HWRT shadows and appear in RT reflections. Note: entities always receive HWRT lighting even when OFF.
+value.HWRT_ENTITY_RT.0=OFF
+value.HWRT_ENTITY_RT.1=§aON
+
+option.HWRT_GI_ENABLE=1-Bounce Colored GI
+option.HWRT_GI_ENABLE.comment=Traces 1-bounce diffuse global illumination from sunlit, sky-lit, and block-lit surfaces for realistic color bleeding.
+value.HWRT_GI_ENABLE.0=OFF
+value.HWRT_GI_ENABLE.1=§aON
+
+option.HWRT_GI_INTENSITY=Colored GI Intensity
+option.HWRT_GI_INTENSITY.comment=Controls the brightness multiplier of 1-bounce hardware ray-traced global illumination.
+
+option.HWRT_BLOCKLIGHT_INTENSITY=RT Blocklight Intensity
+option.HWRT_BLOCKLIGHT_INTENSITY.comment=Controls the brightness multiplier of hardware ray-traced shadowed colored blocklight.
+
+option.HWRT_HANDHELD_LIGHT=RT Handheld Dynamic Light
+option.HWRT_HANDHELD_LIGHT.comment=Casts hardware ray-traced shadowed dynamic light from torches and emissive items held in main or off hand.
+value.HWRT_HANDHELD_LIGHT.0=OFF
+value.HWRT_HANDHELD_LIGHT.1=§aON
+
+option.HWRT_HANDHELD_INTENSITY=RT Handheld Intensity
+option.HWRT_HANDHELD_INTENSITY.comment=Controls the brightness multiplier of hardware ray-traced handheld dynamic lighting.
+
+option.HWRT_REFLECTIONS=§eRT Specular Reflections§r
+option.HWRT_REFLECTIONS.comment=Replaces or supplements screen-space reflections with hardware ray-traced glossy reflections.
+value.HWRT_REFLECTIONS.0=OFF
+value.HWRT_REFLECTIONS.1=§aON
+
+option.HWRT_SUN_SHADOWS=§eRT Sun/Moon Shadows§r
+option.HWRT_SUN_SHADOWS.comment=Traces hardware ray-traced shadow rays toward the active sun or moon direction.
+value.HWRT_SUN_SHADOWS.0=OFF
+value.HWRT_SUN_SHADOWS.1=§aON
+
+option.HWRT_RESTIR_CANDIDATES=ReSTIR Initial Candidates
+option.HWRT_RESTIR_CANDIDATES.comment=Number of initial Light BVH candidate lights sampled per pixel in ReSTIR DI. Higher values reduce noise in complex multi-light scenes at a small GPU cost.
+
+option.HWRT_RESTIR_SPATIAL_SAMPLES=ReSTIR Spatial Reuse Samples
+option.HWRT_RESTIR_SPATIAL_SAMPLES.comment=Number of neighboring pixels reused during the ReSTIR DI spatial reuse pass.
+
+option.HWRT_RESTIR_SPATIAL_RADIUS=ReSTIR Spatial Reuse Radius
+option.HWRT_RESTIR_SPATIAL_RADIUS.comment=Screen-space pixel search radius used when gathering spatial neighbor reservoirs in ReSTIR DI.
+
+option.HWRT_DENOISER_PASSES=Denoiser À-Trous Quality
+option.HWRT_DENOISER_PASSES.comment=Controls the fused edge-stopping À-Trous spatial denoiser pass count before deferred lighting. Balanced (2) runs 2 fused Direct+GI passes; Ultra (3) adds 2 wider-radius passes (steps 4 & 8).
+value.HWRT_DENOISER_PASSES.0=OFF
+value.HWRT_DENOISER_PASSES.1=Low (1)
+value.HWRT_DENOISER_PASSES.2=Balanced (2)
+value.HWRT_DENOISER_PASSES.3=Ultra (3)
+
+option.HWRT_VANILLA_FALLBACK=Vanilla Blocklight Fallback
+option.HWRT_VANILLA_FALLBACK.comment=Percentage of vanilla Minecraft lightmap blocklight retained on RT-lit surfaces to prevent pitch-black corners or unindexed modded light sources.
+
+option.HWRT_MAX_DISTANCE=HWRT Max Distance
+option.HWRT_MAX_DISTANCE.comment=Maximum world distance (in blocks) where HWRT lighting blends smoothly back into standard Complementary lighting.
+
+option.HWRT_TAA_JITTER=HWRT TAA Jitter Match
+option.HWRT_TAA_JITTER.comment=Matches Complementary's Temporal Jitter level (0=OFF, 1=Low, 2=Medium, 3=Full) so HWRT world-position reconstruction unjitters G-buffer pixels identically to Complementary's TAA.
+value.HWRT_TAA_JITTER.0=OFF
+value.HWRT_TAA_JITTER.1=Low
+value.HWRT_TAA_JITTER.2=Medium
+value.HWRT_TAA_JITTER.3=Full
+CONTENT>>>

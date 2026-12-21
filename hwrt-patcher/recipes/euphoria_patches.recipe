@@ -1,0 +1,285 @@
+# =============================================================================
+# MC Vulkan HWRT (Option C) — Euphoria Patches 1.11.7 Specific Recipe
+# Applied automatically when shaders/lib/misc/myFile.glsl exists.
+#
+# Licensing: Contains ONLY 1-3 line anchor tokens + 100% original HWRT glue.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# 1. shaders/shaders.properties (EP sliders + extra dimension disable fallback)
+# -----------------------------------------------------------------------------
+FILE shaders/shaders.properties
+
+REPLACE_ONCE
+<<<ANCHOR
+BETTER_LABPBR_REFRACTIONS ENTITY_SHADOW_DISTANCE
+ANCHOR>>>
+<<<CONTENT
+BETTER_LABPBR_REFRACTIONS ENTITY_SHADOW_DISTANCE HWRT_GI_INTENSITY HWRT_BLOCKLIGHT_INTENSITY HWRT_HANDHELD_INTENSITY HWRT_RESTIR_CANDIDATES HWRT_RESTIR_SPATIAL_SAMPLES HWRT_RESTIR_SPATIAL_RADIUS HWRT_DENOISER_PASSES HWRT_VANILLA_FALLBACK HWRT_MAX_DISTANCE
+CONTENT>>>
+
+APPEND
+<<<CONTENT
+    #if defined VULKANITE && HWRT_LIGHTING == 1
+        blend.gbuffers_terrain_cutout.colortex10=off
+        blend.gbuffers_terrain_cutout.colortex20=off
+        #if HWRT_DENOISER_PASSES == 0
+            program.world_space/deferred.enabled=false
+            program.world_space/deferred_a.enabled=false
+            program.world_space/deferred1_a.enabled=false
+            program.world_space/deferred1_b.enabled=false
+            program.world_planet/deferred.enabled=false
+            program.world_planet/deferred_a.enabled=false
+            program.world_planet/deferred1_a.enabled=false
+            program.world_planet/deferred1_b.enabled=false
+            program.world_cave_void/deferred.enabled=false
+            program.world_cave_void/deferred_a.enabled=false
+            program.world_cave_void/deferred1_a.enabled=false
+            program.world_cave_void/deferred1_b.enabled=false
+            program.world_no_clouds/deferred.enabled=false
+            program.world_no_clouds/deferred_a.enabled=false
+            program.world_no_clouds/deferred1_a.enabled=false
+            program.world_no_clouds/deferred1_b.enabled=false
+        #endif
+        #if HWRT_DENOISER_PASSES < 3
+            program.world_space/deferred_b.enabled=false
+            program.world_space/deferred_c.enabled=false
+            program.world_planet/deferred_b.enabled=false
+            program.world_planet/deferred_c.enabled=false
+            program.world_cave_void/deferred_b.enabled=false
+            program.world_cave_void/deferred_c.enabled=false
+            program.world_no_clouds/deferred_b.enabled=false
+            program.world_no_clouds/deferred_c.enabled=false
+        #endif
+        #if HWRT_REFLECTIONS == 0
+            program.world_space/deferred1_a.enabled=false
+            program.world_space/deferred1_b.enabled=false
+            program.world_planet/deferred1_a.enabled=false
+            program.world_planet/deferred1_b.enabled=false
+            program.world_cave_void/deferred1_a.enabled=false
+            program.world_cave_void/deferred1_b.enabled=false
+            program.world_no_clouds/deferred1_a.enabled=false
+            program.world_no_clouds/deferred1_b.enabled=false
+        #endif
+    #else
+        program.world_space/ray0.enabled=false
+        program.world_space/ray1.enabled=false
+        program.world_space/deferred.enabled=false
+        program.world_space/deferred_a.enabled=false
+        program.world_space/deferred1_a.enabled=false
+        program.world_space/deferred1_b.enabled=false
+        program.world_planet/ray0.enabled=false
+        program.world_planet/ray1.enabled=false
+        program.world_planet/deferred.enabled=false
+        program.world_planet/deferred_a.enabled=false
+        program.world_planet/deferred1_a.enabled=false
+        program.world_planet/deferred1_b.enabled=false
+        program.world_cave_void/ray0.enabled=false
+        program.world_cave_void/ray1.enabled=false
+        program.world_cave_void/deferred.enabled=false
+        program.world_cave_void/deferred_a.enabled=false
+        program.world_cave_void/deferred1_a.enabled=false
+        program.world_cave_void/deferred1_b.enabled=false
+        program.world_no_clouds/ray0.enabled=false
+        program.world_no_clouds/ray1.enabled=false
+        program.world_no_clouds/deferred.enabled=false
+        program.world_no_clouds/deferred_a.enabled=false
+        program.world_no_clouds/deferred1_a.enabled=false
+        program.world_no_clouds/deferred1_b.enabled=false
+    #endif
+CONTENT>>>
+
+# -----------------------------------------------------------------------------
+# 2. shaders/lib/pipelineSettings.glsl (avoid duplicate colortex10Clear on EP)
+# -----------------------------------------------------------------------------
+FILE shaders/lib/pipelineSettings.glsl
+
+INSERT_AFTER_ONCE
+<<<ANCHOR
+const int colortex19Format = RGBA8;         //scene image for voxy reflections
+*/
+ANCHOR>>>
+<<<CONTENT
+
+#if HWRT_ACTIVE == 1
+/*
+const int colortex10Format = RGBA8;
+const int colortex20Format = RGBA16F;
+*/
+#endif
+CONTENT>>>
+
+REPLACE_ONCE
+<<<ANCHOR
+#ifdef PHOTONICS_LIGHTING
+const bool colortex10Clear = true;
+const bool colortex11Clear = true;
+ANCHOR>>>
+<<<CONTENT
+#ifdef PHOTONICS_LIGHTING
+const bool colortex10Clear = true;
+const bool colortex11Clear = true;
+#elif HWRT_ACTIVE == 1
+const bool colortex10Clear = true;
+const bool colortex20Clear = true;
+CONTENT>>>
+
+# -----------------------------------------------------------------------------
+# 3. shaders/lib/lighting/mainLighting.glsl (EP blocklight attenuation outside DBLN)
+# -----------------------------------------------------------------------------
+FILE shaders/lib/lighting/mainLighting.glsl
+
+INSERT_AFTER_ONCE
+<<<ANCHOR
+    #else
+        vec3 blockLighting = lightmapXM * blocklightCol;
+    #endif
+ANCHOR>>>
+<<<CONTENT
+
+    #if HWRT_ACTIVE == 1
+        float hwrtDist = length(playerPos);
+        float hwrtCoverage = 1.0 - smoothstep(float(HWRT_MAX_DISTANCE) * 0.8, float(HWRT_MAX_DISTANCE), hwrtDist);
+        #if !defined GBUFFERS_WATER && !defined GBUFFERS_HAND && !defined GBUFFERS_TEXTURED && !defined GBUFFERS_ENTITIES_TRANSLUCENT && !defined GBUFFERS_BLOCK_TRANSLUCENT && !defined GBUFFERS_HAND_TRANSLUCENT
+            if (emission <= 0.01) {
+                float hwrtBlockKeep = mix(1.0, float(HWRT_VANILLA_FALLBACK) * 0.01, hwrtCoverage);
+                blockLighting *= hwrtBlockKeep;
+                lightmapXM *= hwrtBlockKeep;
+            }
+        #endif
+    #endif
+CONTENT>>>
+
+# -----------------------------------------------------------------------------
+# 4. G-Buffer Outputs (EP 1.11.7 — preserves EP alpha channels, <= 8 RTs)
+# -----------------------------------------------------------------------------
+FILE shaders/program/gbuffers_terrain.glsl
+
+INSERT_AFTER_ONCE
+<<<ANCHOR
+        gl_FragData[5] = vec4(normalize((gbufferModelViewInverse * vec4(normal_PH, 0.0f)).xyz), 1.0);
+    #endif
+ANCHOR>>>
+<<<CONTENT
+
+    #if HWRT_ACTIVE == 1
+        /* RENDERTARGETS:0,6,4,10,20 */
+        gl_FragData[2] = vec4(mat3(gbufferModelViewInverse) * normalM, clamp(maxOf(rawAlbedoM), 0.02, 0.99) * 2.0 - 1.0);
+        gl_FragData[3] = vec4(hwrtOldAlbedo, 1.0);
+        gl_FragData[4] = vec4(normalize(mat3(gbufferModelViewInverse) * normal), 1.0);
+    #endif
+CONTENT>>>
+
+FILE shaders/program/gbuffers_entities.glsl
+
+INSERT_AFTER_ONCE
+<<<ANCHOR
+            WRITE_PHOTONICS(4, 5, 6)
+        #endif
+    #endif
+ANCHOR>>>
+<<<CONTENT
+
+    #if HWRT_ACTIVE == 1 && !defined GBUFFERS_ENTITIES_TRANSLUCENT
+        /* RENDERTARGETS:0,3,6,4,10,20 */
+        gl_FragData[3] = vec4(mat3(gbufferModelViewInverse) * normalM, reflectNormalAlpha);
+        gl_FragData[4] = vec4(hwrtOldAlbedo, 1.0);
+        gl_FragData[5] = vec4(normalize(mat3(gbufferModelViewInverse) * (gl_FrontFacing ? normal : -normal)), 1.0);
+    #endif
+CONTENT>>>
+
+FILE shaders/program/gbuffers_block.glsl
+
+INSERT_AFTER_ONCE
+<<<ANCHOR
+        gl_FragData[6] = vec4(normalize((gbufferModelViewInverse * vec4(normal, 0.0f)).xyz), 1.0);
+    #endif
+ANCHOR>>>
+<<<CONTENT
+
+    #if HWRT_ACTIVE == 1 && !defined GBUFFERS_BLOCK_TRANSLUCENT
+        /* RENDERTARGETS:0,3,6,4,10,20 */
+        gl_FragData[3] = vec4(mat3(gbufferModelViewInverse) * normalM, reflectNormalAlpha);
+        gl_FragData[4] = vec4(hwrtOldAlbedo, 1.0);
+        gl_FragData[5] = vec4(worldGeoNormal, 1.0);
+    #endif
+CONTENT>>>
+
+FILE shaders/program/gbuffers_hand.glsl
+
+INSERT_AFTER_ONCE
+<<<ANCHOR
+        gl_FragData[6] = vec4(normal, 1.0);
+    #endif
+ANCHOR>>>
+<<<CONTENT
+
+    #if HWRT_ACTIVE == 1 && !defined GBUFFERS_HAND_TRANSLUCENT
+        /* RENDERTARGETS:0,3,6,4,10,20 */
+        gl_FragData[3] = vec4(mat3(gbufferModelViewInverse) * normalM, albedoData);
+        gl_FragData[4] = vec4(hwrtOldAlbedo, 1.0);
+        gl_FragData[5] = vec4(normalize(mat3(gbufferModelViewInverse) * normal), 1.0);
+    #endif
+CONTENT>>>
+
+# -----------------------------------------------------------------------------
+# 5. EP Purkinje / Night Desaturation Mask Integration (deferred1 + composite5)
+# -----------------------------------------------------------------------------
+FILE shaders/program/deferred1.glsl
+
+INSERT_AFTER_ONCE
+<<<ANCHOR
+        gl_FragData[2] = vec4(photonicsLightMask, 1.0, 1.0, 1.0);
+    #endif
+ANCHOR>>>
+<<<CONTENT
+
+    #if HWRT_ACTIVE == 1
+        vec4 hwrtColortex20Out = vec4(texelFetch(colortex20, texelCoord, 0).rgb, hwrtLightMask);
+        #if BLOCK_REFLECT_QUALITY >= 2 && RP_MODE >= 1
+            #ifdef VOXY
+                #if SHADOW_QUALITY > -1
+                    /* RENDERTARGETS: 0,5,4,19,20,18 */
+                    gl_FragData[4] = hwrtColortex20Out;
+                    gl_FragData[5] = vec4(lodShadow, 1.0, 1.0, 1.0);
+                #else
+                    /* RENDERTARGETS: 0,5,4,19,20 */
+                    gl_FragData[4] = hwrtColortex20Out;
+                #endif
+            #else
+                /* RENDERTARGETS: 0,5,4,20 */
+                gl_FragData[3] = hwrtColortex20Out;
+            #endif
+        #elif defined VOXY
+            #if SHADOW_QUALITY > -1
+                /* RENDERTARGETS: 0,5,19,20,18 */
+                gl_FragData[3] = hwrtColortex20Out;
+                gl_FragData[4] = vec4(lodShadow, 1.0, 1.0, 1.0);
+            #else
+                /* RENDERTARGETS: 0,5,19,20 */
+                gl_FragData[3] = hwrtColortex20Out;
+            #endif
+        #else
+            /* RENDERTARGETS: 0,5,20 */
+            gl_FragData[2] = hwrtColortex20Out;
+        #endif
+    #endif
+CONTENT>>>
+
+FILE shaders/program/composite5.glsl
+
+INSERT_AFTER_ONCE
+<<<ANCHOR
+    #ifdef NIGHT_DESATURATION_REMOVE_NEAR_LIGHTS
+        float lightmap = texture6.a;
+ANCHOR>>>
+<<<CONTENT
+        #if HWRT_ACTIVE == 1
+            float hwrtPurkDist = length(playerPos);
+            float hwrtPurkCov = 1.0 - smoothstep(float(HWRT_MAX_DISTANCE) * 0.8, float(HWRT_MAX_DISTANCE), hwrtPurkDist);
+            lightmap *= mix(1.0, 0.35, hwrtPurkCov);
+            float hwrtMask = clamp01(texelFetch(colortex20, texelCoord, 0).a);
+            float hwrtMaskBoosted = mix(hwrtMask, pow(hwrtMask, 0.3), 0.9);
+            lightmap = min1(lightmap + hwrtMaskBoosted * hwrtPurkCov);
+        #endif
+CONTENT>>>

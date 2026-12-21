@@ -1,0 +1,26 @@
+# Third-party repos, local forks, and upstream references (pushed separately)
+repos/
+
+# Downloaded / built third-party mods, shaderpacks, and CLI tools
+binaries/
+
+# Extracted Complementary / Euphoria Patches packs & patched shaderpack outputs
+# (Never commit Complementary Shaders or Euphoria Patches source files!)
+workspace/
+
+# GPU frame captures & temporary test output
+captures/
+*.rdc
+*.log
+
+# Compiled Java patcher classes & archives
+hwrt-patcher/build/
+*.class
+*.jar
+*.zip
+
+# IDE & OS clutter
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
