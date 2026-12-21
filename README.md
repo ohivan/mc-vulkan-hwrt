@@ -45,7 +45,7 @@ Seed 8675309, 3s warmup + 8s recorded glide per scene. Full numbers (including 1
 
 You need an RT-capable GPU (RTX 20+, RX 6000+, Intel Arc), recent Vulkan drivers, Java 25, and a Minecraft **26.4.1** Fabric instance with Vulkan enabled (`--graphicsBackend vulkan`).
 
-1. Drop these mods into your `mods/` folder (or use [Prism Launcher](https://prismlauncher.org):
+1. Drop these mods into your `mods/` folder (or use [Prism Launcher](https://prismlauncher.org)):
    - [Fabric API](https://modrinth.com/mod/fabric-api) `0.170.0+26.4.1`
    - [Sodium](https://modrinth.com/mod/sodium) `0.9.4+mc26.4`
    - [Iris](https://modrinth.com/mod/iris) `1.12.5+mc26.4.1`
