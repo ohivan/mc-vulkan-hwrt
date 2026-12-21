@@ -1,5 +1,7 @@
 # mc-vulkan-hwrt
 
+<img width="2560" height="1440" alt="rt7" src="https://github.com/user-attachments/assets/109f528e-de76-434c-81cf-37cccad4cbb2" />
+
 Proof of concept that adds native Vulkan hardware ray tracing to Complementary Shaders (`r5.10.1`) + Euphoria Patches (`1.11.7`) on Minecraft 26.4.1.
 
 Mostly vibecoded with AI just to mess around and see what actual RT-core lighting looks like in modded MC Java while waiting for Iris/Aperture and Slang to mature. It runs surprisingly well, has plenty of rough edges, and isn't meant to be a serious Modrinth release.
