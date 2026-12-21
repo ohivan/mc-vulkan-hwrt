@@ -1,6 +1,6 @@
 # mc-vulkan-hwrt
 
-<img width="2560" height="1440" alt="rt7" src="https://github.com/user-attachments/assets/109f528e-de76-434c-81cf-37cccad4cbb2" />
+<img width="1408" height="792" alt="hwrt-showcase" src="https://github.com/user-attachments/assets/7cd33220-c6bd-4916-8ec2-09de057326a7" />
 
 Proof of concept that adds native Vulkan hardware ray tracing to Complementary Shaders (`r5.10.1`) + Euphoria Patches (`1.11.7`) on Minecraft 26.4.1.
 
