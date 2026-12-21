@@ -12,7 +12,7 @@ Mostly vibecoded with AI just to mess around and see what actual RT-core lightin
 
 Since MC 26.4.1 runs on Vulkan natively, this uses a fork of [vulkanite-modified](https://github.com/ohivan/vulkanite-modified) hooked in after Iris draws the normal world. That keeps Complementary's sky, clouds, water, entities, and Euphoria Patches features intact while tracing real shadowed colored blocklight, handheld torches, 1-bounce GI, and optional reflections on your GPU's RT hardware instead of using ACT or SSCL.
 
-Rather than re-uploading Complementary or EP's files, this repo only has the original RT shaders (`hwrt-pack/`) and a small Java patcher (`hwrt-patcher/`) that patches your own copy. Technical details are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) if you want them.
+Rather than re-uploading Complementary or EP's files, this repo only has the original RT shaders (`hwrt-pack/`) and a Fabric patcher mod (`hwrt-patcher/`) that patches your own copy on launch, same idea as EuphoriaPatcher. Technical details are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) if you want them.
 
 ## Benchmarks
 
@@ -50,27 +50,35 @@ You need an RT-capable GPU (RTX 20+, RX 6000+, Intel Arc), recent Vulkan drivers
    - [Sodium](https://modrinth.com/mod/sodium) `0.9.4+mc26.4`
    - [Iris](https://modrinth.com/mod/iris) `1.12.5+mc26.4.1`
    - `vulkanite-0.0.8-vulkan.7+mc26.4.1.jar` from [ohivan/vulkanite-modified Releases](https://github.com/ohivan/vulkanite-modified/releases) (MC 26.3 build is there too)
+   - `mc-vulkan-hwrt-patcher-0.1.0.jar` from [Releases](https://github.com/ohivan/mc-vulkan-hwrt/releases)
    - [EuphoriaPatcher](https://modrinth.com/mod/euphoria-patches) `1.11.7-r5.10.1-fabric` (optional, only if you want EP)
 
-2. Grab **Complementary Reimagined** (or **Unbound**) **`r5.10.1`** from [Modrinth](https://modrinth.com/shader/complementary-reimagined). If you're using Euphoria Patches, put the Complementary zip in `shaderpacks/` and launch the game once so EP generates the `ComplementaryReimagined_r5.10.1 + EuphoriaPatches_1.11.7` pack, then close the game.
+2. Put **Complementary Reimagined** (or **Unbound**) **`r5.10.1`** from [Modrinth](https://modrinth.com/shader/complementary-reimagined) into your `shaderpacks/` folder.
 
-3. Clone/download this repo and run the patcher against that pack:
+3. Launch Minecraft. If you have EuphoriaPatcher installed, it runs first and creates the EP pack, then the HWRT patcher runs right after and creates a `+ HWRT` pack in `shaderpacks/` automatically on the first launch (works on base Complementary without EP too).
 
-```powershell
-# Windows (PowerShell)
-.\scripts\patch-pack.ps1 `
-    -InputPack "C:\path\to\ComplementaryReimagined_r5.10.1 + EuphoriaPatches_1.11.7" `
-    -OutputDir "C:\path\to\minecraft\shaderpacks\ComplementaryEP-HWRT.zip"
-```
+4. Pick the `+ HWRT` pack in Iris and tweak whatever you want under `Shader Pack Settings -> HWRT Settings`.
+
+<details>
+<summary>Manual CLI patching or building the patcher mod yourself</summary>
+
+The mod jar also works as a standalone CLI tool if you don't want to drop it in `mods/`:
 
 ```bash
-# Linux / macOS
-./scripts/patch-pack.sh "/path/to/ComplementaryReimagined_r5.10.1 + EuphoriaPatches_1.11.7" "/path/to/shaderpacks/ComplementaryEP-HWRT.zip"
+java -jar mc-vulkan-hwrt-patcher-0.1.0.jar --input "<complementary-or-ep-pack>" --output "<output-dir-or-zip>"
 ```
 
-Passing a `.zip` to `-OutputDir` outputs a zipped shaderpack; passing a folder path outputs an unzipped folder. Works on base Complementary Reimagined/Unbound `r5.10.1` too without EP.
+Or from a clone of this repo (requires JDK 25):
 
-4. Launch MC 26.4.1, pick `ComplementaryEP-HWRT` in Iris, and tweak whatever you want under `Shader Pack Settings -> HWRT Settings`.
+```powershell
+# Patch directly from source files (or ./scripts/patch-pack.sh on Linux/macOS)
+.\scripts\patch-pack.ps1 -InputPack "<pack>" -OutputDir "<output>"
+
+# Rebuild mc-vulkan-hwrt-patcher-0.1.0.jar (or ./scripts/build-mod.sh on Linux/macOS)
+.\scripts\build-mod.ps1
+```
+
+</details>
 
 ## Known issues
 

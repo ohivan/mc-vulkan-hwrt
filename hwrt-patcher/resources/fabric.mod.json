@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "mc_vulkan_hwrt_patcher",
+  "version": "0.1.0",
+  "name": "MC Vulkan HWRT Patcher",
+  "description": "Automatically patches Complementary Shaders r5.10.1 (and Euphoria Patches 1.11.7) in your shaderpacks folder with Native-Vulkan hardware ray tracing.",
+  "authors": [
+    "ohivan"
+  ],
+  "contact": {
+    "homepage": "https://github.com/ohivan/mc-vulkan-hwrt",
+    "sources": "https://github.com/ohivan/mc-vulkan-hwrt",
+    "issues": "https://github.com/ohivan/mc-vulkan-hwrt/issues"
+  },
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.mcvulkanhwrt.patcher.fabric.HwrtPatcherMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "java": ">=25"
+  },
+  "suggests": {
+    "vulkanite": "*",
+    "iris": "*",
+    "euphoria_patcher": "*"
+  }
+}

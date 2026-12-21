@@ -34,8 +34,11 @@ import java.util.zip.ZipOutputStream;
  */
 public final class HwrtPatcher {
 
-    private static final String MARKER_FILE = "shaders/lib/hwrt/.hwrt_patched";
-    private static final String EP_MARKER = "shaders/lib/misc/myFile.glsl";
+    public static final String PATCHER_VERSION = "0.1.0";
+    public static final String MARKER_FILE = "shaders/lib/hwrt/.hwrt_patched";
+    public static final String EP_MARKER = "shaders/lib/misc/myFile.glsl";
+    private static final String BUNDLED_ROOT = "hwrt-assets/";
+    private static final String BUNDLED_MANIFEST = BUNDLED_ROOT + "manifest.txt";
 
     private enum Variant {
         BASE_COMPLEMENTARY("base_complementary.recipe"),
@@ -140,10 +143,70 @@ public final class HwrtPatcher {
             }
         }
 
-        if (input == null || shadersDir == null || recipesDir == null || output == null) {
+        if (input == null || output == null) {
             printUsage();
-            throw new PatchException("Missing required arguments (--input, --shaders, --recipes, --output).");
+            throw new PatchException("Missing required arguments (--input and --output).");
         }
+        if (shadersDir == null && recipesDir == null) {
+            patchFromBundledResources(input, output);
+            return;
+        }
+        if (shadersDir == null || recipesDir == null) {
+            printUsage();
+            throw new PatchException("Pass both --shaders and --recipes, or omit both to use resources bundled inside the jar.");
+        }
+        patch(input, shadersDir, recipesDir, output, strictShaders);
+    }
+
+    public static void patchFromBundledResources(Path input, Path output) throws IOException {
+        Path bundledTemp = Files.createTempDirectory("hwrt-bundled-assets-");
+        try {
+            extractBundledAssets(bundledTemp);
+            patch(input, bundledTemp.resolve("shaders"), bundledTemp.resolve("recipes"), output, true);
+        } finally {
+            deleteDirectory(bundledTemp);
+        }
+    }
+
+    private static void extractBundledAssets(Path destDir) throws IOException {
+        ClassLoader cl = HwrtPatcher.class.getClassLoader();
+        try (InputStream manifestIn = cl.getResourceAsStream(BUNDLED_MANIFEST)) {
+            if (manifestIn == null) {
+                throw new PatchException("Bundled HWRT assets manifest not found on classpath (" + BUNDLED_MANIFEST
+                        + "). Pass --shaders and --recipes explicitly when running outside the packaged jar.");
+            }
+            String manifest = new String(manifestIn.readAllBytes(), StandardCharsets.UTF_8);
+            if (manifest.startsWith("\uFEFF")) {
+                manifest = manifest.substring(1);
+            }
+            int extracted = 0;
+            for (String rawLine : splitLinesLF(manifest)) {
+                String rel = rawLine.trim().replace('\\', '/');
+                if (rel.isEmpty() || rel.startsWith("#")) {
+                    continue;
+                }
+                Path target = destDir.resolve(rel).normalize();
+                if (!target.startsWith(destDir.normalize())) {
+                    throw new PatchException("Illegal bundled asset path: " + rel);
+                }
+                try (InputStream resIn = cl.getResourceAsStream(BUNDLED_ROOT + rel)) {
+                    if (resIn == null) {
+                        throw new PatchException("Missing bundled asset resource: " + BUNDLED_ROOT + rel);
+                    }
+                    if (target.getParent() != null) {
+                        Files.createDirectories(target.getParent());
+                    }
+                    Files.copy(resIn, target, StandardCopyOption.REPLACE_EXISTING);
+                    extracted++;
+                }
+            }
+            if (extracted == 0) {
+                throw new PatchException("Bundled HWRT assets manifest was empty.");
+            }
+        }
+    }
+
+    public static void patch(Path input, Path shadersDir, Path recipesDir, Path output, boolean strictShaders) throws IOException {
         if (!Files.exists(input)) {
             throw new PatchException("Input path does not exist: " + input);
         }
@@ -229,7 +292,7 @@ public final class HwrtPatcher {
             Path marker = workDir.resolve(MARKER_FILE);
             Files.createDirectories(marker.getParent());
             Files.writeString(marker,
-                    "variant=" + variant + "\nstyle=" + styleHint + "\nhunks=" + appliedHunks + "\n",
+                    "patcherVersion=" + PATCHER_VERSION + "\nvariant=" + variant + "\nstyle=" + styleHint + "\nhunks=" + appliedHunks + "\n",
                     StandardCharsets.UTF_8);
 
             // 7. Zip output if requested
@@ -728,10 +791,10 @@ public final class HwrtPatcher {
         }
     }
 
-    private static final class PatchException extends RuntimeException {
+    public static final class PatchException extends RuntimeException {
         private static final long serialVersionUID = 1L;
 
-        PatchException(String message) {
+        public PatchException(String message) {
             super(message);
         }
     }
