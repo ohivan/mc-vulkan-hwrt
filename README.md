@@ -16,27 +16,28 @@ Rather than re-uploading Complementary or EP's files, this repo only has the ori
 
 ## Benchmarks
 
-Ran an automated 4-scene flythrough (`scripts/benchmark.ps1`) on a Ryzen 7 7800X3D + RTX 5070 Ti (driver `621.47`, 32 GB RAM) at **2560x1440**, render distance 12, sim distance 8, unlimited FPS, VSync off:
+Automated 4-scene flythrough (`scripts/benchmark.ps1`) on a Ryzen 7 7800X3D + RTX 5070 Ti (driver 621.47, 32 GB RAM) at 2560x1440, render distance 12, sim distance 8, unlimited FPS, VSync off:
 
-| Config (2560x1440, RD 12) | Avg FPS | Median | 1% Low | 0.1% Low | Avg ms |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| Complementary + EP (baseline) | 326.4 | 355.8 | 177.3 | 95.4 | 3.06 |
-| Complementary + EP (ACT 6ch + SSCL) | 267.5 | 296.5 | 146.3 | 90.6 | 3.74 |
-| HWRT Half-Res (default) | 183.1 | 186.4 | 91.7 | 69.3 | 5.46 |
-| HWRT Half-Res + Reflections | 172.9 | 176.4 | 87.3 | 61.8 | 5.79 |
-| HWRT Full-Res | 92.2 | 90.6 | 57.6 | 48.3 | 10.85 |
+| Config | Avg FPS | 1% Low | Frame Time |
+| :--- | ---: | ---: | ---: |
+| Baseline (No RT) | 326 | 177 | 3.1 ms |
+| ACT 6ch + SSCL | 267 | 146 | 3.7 ms |
+| HWRT Half-Res (default) | 183 | 92 | 5.5 ms |
+| HWRT Half-Res + Reflections | 173 | 87 | 5.8 ms |
+| HWRT Full-Res | 92 | 58 | 10.9 ms |
 
 <details>
-<summary>Per-scene breakdown</summary>
+<summary>Per-scene breakdown (Avg FPS)</summary>
 
-Deterministic seed `8675309`, 3s warmup + 8s recorded glide per scene (raw JSON in [`docs/benchmark-1440p.json`](docs/benchmark-1440p.json)):
+Seed 8675309, 3s warmup + 8s recorded glide per scene. Full numbers (including 1% / 0.1% lows) are in [docs/benchmark-1440p.json](docs/benchmark-1440p.json).
 
-| Scene | Baseline (Avg / 1%) | ACT + SSCL (Avg / 1%) | HWRT Half-Res (Avg / 1%) | HWRT Full-Res (Avg / 1%) | Half-Res + Refl (Avg / 1%) |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| Daylight Outdoor | 260.8 / 134.9 | 209.7 / 110.2 | 170.5 / 80.9 | 102.8 / 56.8 | 167.0 / 78.3 |
-| Lit Chamber & Glass | 411.3 / 260.3 | 336.4 / 217.0 | 199.3 / 100.5 | 86.3 / 58.6 | 183.1 / 96.3 |
-| Lava Cavern & Water | 372.7 / 232.6 | 310.4 / 205.3 | 190.6 / 101.3 | 83.5 / 56.7 | 173.6 / 90.7 |
-| Night + Held Torch | 260.8 / 181.5 | 213.3 / 151.6 | 171.9 / 93.8 | 96.0 / 61.7 | 167.8 / 89.5 |
+| Config | Daylight | Lit Chamber | Lava Cave | Night + Torch |
+| :--- | ---: | ---: | ---: | ---: |
+| Baseline (No RT) | 261 | 411 | 373 | 261 |
+| ACT 6ch + SSCL | 210 | 336 | 310 | 213 |
+| HWRT Half-Res (default) | 171 | 199 | 191 | 172 |
+| HWRT Half-Res + Reflections | 167 | 183 | 174 | 168 |
+| HWRT Full-Res | 103 | 86 | 84 | 96 |
 
 </details>
 
