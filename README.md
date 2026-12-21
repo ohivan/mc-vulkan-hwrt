@@ -45,7 +45,7 @@ Seed 8675309, 3s warmup + 8s recorded glide per scene. Full numbers (including 1
 
 You need an RT-capable GPU (RTX 20+, RX 6000+, Intel Arc), recent Vulkan drivers, Java 25, and a Minecraft **26.4.1** Fabric instance with Vulkan enabled (`--graphicsBackend vulkan`).
 
-1. Drop these mods into your `mods/` folder:
+1. Drop these mods into your `mods/` folder (or use [Prism Launcher](https://prismlauncher.org):
    - [Fabric API](https://modrinth.com/mod/fabric-api) `0.170.0+26.4.1`
    - [Sodium](https://modrinth.com/mod/sodium) `0.9.4+mc26.4`
    - [Iris](https://modrinth.com/mod/iris) `1.12.5+mc26.4.1`
@@ -93,6 +93,6 @@ Or from a clone of this repo (requires JDK 25):
 
 ## Credits & License
 
-Built on top of work by [MCRcortex](https://github.com/MCRcortex/vulkanite), [sjrsjz](https://github.com/sjrsjz/vulkanite-modified) (`vulkanite-modified` & [Dirt-RT](https://github.com/sjrsjz/Dirt-RT)), [EminGT](https://www.complementary.dev/) (Complementary), [SpacEagle17](https://www.euphoriapatches.com/) (Euphoria Patches), [IrisShaders](https://github.com/IrisShaders/Iris), [CaffeineMC](https://github.com/CaffeineMC/sodium), and [Redi2Go](https://github.com/Redi2Go/PhotonicEngine) (Photonics).
+Built on top of work by [MCRcortex](https://github.com/MCRcortex/vulkanite), [sjrsjz](https://github.com/sjrsjz/vulkanite-modified) (`vulkanite-modified` & [Dirt-RT](https://github.com/sjrsjz/Dirt-RT)), [EminGT](https://www.complementary.dev/) (Complementary), [SpacEagle17](https://www.euphoriapatches.com/) (Euphoria Patches), [IrisShaders](https://github.com/IrisShaders/Iris), [CaffeineMC](https://github.com/CaffeineMC/sodium), and [Redi2Go](https://github.com/Redi2Go/PhotonicEngine) (Photonics), much love.
 
 Original files in this repo are [MIT](LICENSE). No Complementary or Euphoria Patches files are included here.
